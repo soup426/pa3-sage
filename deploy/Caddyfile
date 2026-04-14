@@ -1,0 +1,7 @@
+:80 {
+  root * /usr/share/caddy
+  file_server
+
+  # If you serve client and API on same origin later, you can proxy here too.
+}
+

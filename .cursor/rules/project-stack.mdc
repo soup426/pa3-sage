@@ -1,0 +1,53 @@
+---
+description: Project stack - vanilla JS SPA, ASP.NET Core API, MySQL, Bootstrap 5; PA3 adds LLM + RAG + function calling
+alwaysApply: true
+---
+
+# MIS-321 PA3
+
+This project follows the same **frontend / backend / middleware** structure and conventions as PA2.
+
+## Folder layout (expected)
+- `Client/`: static SPA frontend
+- `API/`: ASP.NET Core Web API backend
+  - `Controllers/`: REST endpoints
+  - `Middleware/`: cross-cutting concerns (auth, error handling, logging, etc.)
+  - `Services/`: app services (LLM, RAG, integrations)
+  - `Data/`: DB access + repositories (SQL, no ORM)
+  - `Models/`: DTOs / domain models
+- `Database/`: schema + migrations
+- `Documents/`: assignment docs (SOW, traceability, test plan, etc.)
+- `scripts/`: local/dev scripts
+
+## Frontend
+- **HTML/CSS**: Single-page app with one `index.html` containing `div#app`
+- **JavaScript**: Vanilla JS (ES6+), no frameworks. Hash-based SPA routing.
+- **Styling**: Bootstrap 5.3 via CDN
+- **API calls**: `fetch()` to backend `/api/*` endpoints
+- **State**: Keep state in JS modules; avoid global mutable state unless necessary
+
+## Backend
+- **Framework**: ASP.NET Core Web API (.NET 9.0)
+- **Language**: C#
+- **Routing**: controllers at `/api/[controller]`
+- **Middleware**: implement custom middleware in `API/Middleware/` and wire it in `Program.cs`
+
+## AI requirements (PA3)
+- **LLM**: interpret user input + generate responses via a dedicated service (e.g., `Services/LlmService.cs`)
+- **RAG**: retrieve relevant external data and include it in LLM context (e.g., `Services/RagService.cs`)
+- **Function calling**: LLM-triggered tool execution via explicit, typed functions (e.g., `Services/ToolRouter.cs`), not ad-hoc string commands
+- **API design**: expose minimal endpoints like:
+  - `POST /api/chat`: chat messages in/out
+  - `POST /api/tools/<name>`: optional, if tools need direct invocation
+
+## Database
+- **Type**: MySQL (hosted on Heroku per PA3 handout)
+- **Data access**: direct SQL via `MySqlConnector` (no ORM)
+- **Connection**: store in `appsettings.json` / env vars; never hardcode secrets
+
+## Conventions
+- **Frontend formatting**: 2-space indent, `camelCase`
+- **Backend formatting**: 4-space indent, `PascalCase`
+- **HTTP**: consistent JSON envelopes, validation + good error messages
+- **No magic**: keep middleware, services, and DB access explicitly separated
+

@@ -1,0 +1,68 @@
+services:
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: pa3
+      MYSQL_USER: pa3
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:Password}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-rootpassword}
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./Database/schema.sql:/docker-entrypoint-initdb.d/1-schema.sql:ro
+    networks: [pa3]
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+
+  api:
+    build:
+      context: ./API
+    environment:
+      ASPNETCORE_URLS: http://0.0.0.0:5032
+      ASPNETCORE_ENVIRONMENT: Production
+
+      ConnectionStrings__Default: Server=db;Port=3306;Database=pa3;User=pa3;Password=${MYSQL_PASSWORD:-pa3password};SslMode=Preferred;
+
+      # Local models live on your homelab box
+      Ollama__BaseUrl: http://10.0.0.161:11434
+
+      # Optional Claude (set in your `.env`, not in git)
+      Anthropic__ApiKey: ${ANTHROPIC__APIKEY:-}
+      Anthropic__Model: ${ANTHROPIC__MODEL:-}
+
+      # Notes path inside container (bind mount below)
+      Rag__ObsidianNotesPath: /notes
+
+      # SearXNG if you run it elsewhere on LAN
+      Rag__WebSearchBaseUrl: ${SEARXNG_BASE_URL:-http://searxng:8080}
+
+      # API key required when hosted
+      Security__ApiKey: ${PA3_API_KEY:-}
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      # Mount your NAS notes folder here (host path -> container /notes)
+      # Example host path: /mnt/remotes/10.0.0.142_Documents/Documents/Notes
+      - ${OBSIDIAN_NOTES_PATH:-/mnt/remotes/10.0.0.142_Documents/Documents/Notes}:/notes:ro
+    networks: [pa3]
+    ports:
+      - "5032:5032"
+
+  client:
+    image: caddy:2
+    volumes:
+      - ./Client:/usr/share/caddy:ro
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+    networks: [pa3]
+    ports:
+      - "3999:80"
+
+networks:
+  pa3:
+
+volumes:
+  mysql_data:
+
